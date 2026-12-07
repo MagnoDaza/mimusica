@@ -50,7 +50,7 @@ function health(app: FastifyInstance) {
   app.get('/health', async () => ({ ok: true, app: 'mi-musica' }));
 }
 
-/** Port exposed to the Internet through Tailscale Funnel: only what Alexa needs. */
+/** Port exposed to the Internet through Pangolin: only what Alexa needs. */
 async function startPublic() {
   const app = Fastify({ logger: false, trustProxy: true });
   rawJson(app);
@@ -59,7 +59,7 @@ async function startPublic() {
   registerStreamRoutes(app, { session: false });
   app.setNotFoundHandler((_req, reply) => reply.code(404).send());
   await app.listen({ port: config.publicPort, host: config.host });
-  log.info(`Alexa endpoint listening on :${config.publicPort} (exponer con Tailscale Funnel)`);
+  log.info(`Alexa endpoint listening on :${config.publicPort}`);
 }
 
 /** Web console + API. Keep it on the LAN / tailnet. */

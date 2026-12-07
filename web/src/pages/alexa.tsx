@@ -49,22 +49,17 @@ export function AlexaPage() {
       <div className="split">
         <div className="card">
           <div className="steps">
-            <Step n={1} done={!!setup.publicUrl} title="Publica el NAS con Tailscale Funnel">
-              <p className="muted">Alexa llama a tu servidor desde Internet, por HTTPS. Funnel le da una dirección <span className="mono">*.ts.net</span> con certificado válido, sin abrir puertos del router. Solo se publica el puerto de Alexa (8081); esta consola sigue siendo privada.</p>
+            <Step n={1} done={!!setup.publicUrl} title="Publica el NAS en Internet con Pangolin">
+              <p className="muted">Alexa llama a tu servidor desde Internet, por HTTPS. Pangolin le da una dirección con certificado válido, sin abrir puertos del router. Solo se publica el puerto de Alexa (8081); esta consola sigue siendo privada.</p>
               <ol>
-                <li>En <a href="https://login.tailscale.com/admin/dns" target="_blank" rel="noreferrer">Tailscale → DNS</a> activa <b>MagicDNS</b> y <b>HTTPS Certificates</b>.</li>
-                <li>En <a href="https://login.tailscale.com/admin/acls/file" target="_blank" rel="noreferrer">Access controls</a> permite Funnel al nodo (el docker-compose usa <span className="mono">tag:mimusica</span>):</li>
-              </ol>
-              <CopyField label="Política" value={`"tagOwners": { "tag:mimusica": ["autogroup:admin"] },\n"nodeAttrs": [ { "target": ["tag:mimusica"], "attr": ["funnel"] } ]`} />
-              <ol start={3}>
-                <li>Crea una <a href="https://login.tailscale.com/admin/settings/keys" target="_blank" rel="noreferrer">auth key</a> (reutilizable no hace falta; marca la etiqueta <span className="mono">tag:mimusica</span>) y ponla en <span className="mono">TS_AUTHKEY</span> del archivo <span className="mono">.env</span>.</li>
-                <li>Arranca el compose. Tu URL pública será <span className="mono">https://mimusica.&lt;tu-tailnet&gt;.ts.net</span>.</li>
+                <li>En <a href="https://app.pangolin.net" target="_blank" rel="noreferrer">Pangolin</a> → Recursos públicos, crea un recurso HTTPS que apunte al sitio del NAS, <span className="mono">http://IP-DEL-NAS:8081</span>, <b>sin autenticación</b>.</li>
+                <li>Pon esa dirección en <span className="mono">PUBLIC_URL</span> del docker-compose. Guía completa: <span className="mono">docs/MANTENIMIENTO.md</span> del repositorio.</li>
               </ol>
               <div className="field">
                 <label htmlFor="pub">URL pública</label>
                 <div className="row">
                   <input id="pub" className="input mono" value={form.publicUrl ?? ''} disabled={s?.envPublicUrl}
-                    onChange={(e) => setForm({ ...form, publicUrl: e.target.value })} placeholder="https://mimusica.tu-tailnet.ts.net" />
+                    onChange={(e) => setForm({ ...form, publicUrl: e.target.value })} placeholder="https://musica.app.tu-dominio.com" />
                   <button className="btn" onClick={runCheck} disabled={checking || !s?.publicUrl}>
                     {checking ? <Loader2 size={16} className="spin" /> : <PlugZap size={16} />}Comprobar
                   </button>
@@ -72,7 +67,7 @@ export function AlexaPage() {
                 {s?.envPublicUrl && <span className="hint">Fijada con la variable PUBLIC_URL del docker-compose.</span>}
                 {check && (check.ok
                   ? <span className="small" style={{ color: 'var(--ok)' }}>✓ Se llega al servidor desde Internet.</span>
-                  : <span className="small" style={{ color: 'var(--err)' }}>No responde: {check.error ?? 'respuesta inesperada'}. ¿Está Funnel activo?</span>)}
+                  : <span className="small" style={{ color: 'var(--err)' }}>No responde: {check.error ?? 'respuesta inesperada'}. ¿Está el recurso de Pangolin activo?</span>)}
               </div>
             </Step>
 
@@ -104,7 +99,7 @@ export function AlexaPage() {
                 <a className="btn primary" href="/api/alexa/model" download onClick={() => setTimeout(save, 0)}><Download size={16} />Modelo de interacción</a>
               </div>
               <ol start={5}>
-                <li>En <b>Endpoint</b> elige <b>HTTPS</b>, pega esta URL en <i>Default Region</i> y en el desplegable de certificado elige <b>«My development endpoint has a certificate from a trusted certificate authority»</b>:</li>
+                <li>En <b>Endpoint</b> elige <b>HTTPS</b>, pega esta URL en <i>Default Region</i> y en el desplegable de certificado elige <b>«My development endpoint is a sub-domain of a domain that has a wildcard certificate…»</b> (si tu dirección está dentro de un dominio delegado, como <span className="mono">musica.app.…</span>; si no, «…has a certificate from a trusted certificate authority»). Después pulsa <b>Build skill</b>:</li>
               </ol>
               <CopyField label="Endpoint" value={endpoint} />
               <ol start={6}>

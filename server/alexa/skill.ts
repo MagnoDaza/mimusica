@@ -483,7 +483,7 @@ function handleAudioEvent(deviceId: string, req: any): Res {
       const err = req.error ?? {};
       const transcodeHint = hit && hit.track.transcode !== 'none'
         ? `La pista (${hit.track.codec}) necesita transcodificación; comprueba que ffmpeg funciona en el contenedor.`
-        : 'Si pasa con todas las pistas, comprueba que la URL pública (Tailscale Funnel) responde desde fuera de tu red.';
+        : 'Si pasa con todas las pistas, comprueba que la URL pública responde desde fuera de tu red (Pangolin → Registros: deben llegar GET /stream).';
       addMessage('streaming', 'error', `Alexa no pudo reproducir ${hit?.track.title ?? 'la radio'}: ${err.type ?? 'error'}`,
         `${err.message ?? ''}\n\n${transcodeHint}${hit ? `\n\nArchivo: ${hit.track.path}` : ''}`);
       if (tok.pos === 'radio') return respond();

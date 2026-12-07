@@ -19,7 +19,7 @@ export type Settings = {
   sendAlbumArt: boolean;
   verboseLogging: boolean;
   autoImportPlaylists: boolean;
-  /** Public HTTPS URL (Tailscale Funnel), e.g. https://nas.tu-tailnet.ts.net */
+  /** Public HTTPS URL, e.g. https://musica.app.yomagno.com */
   publicUrl: string;
   /** amzn1.ask.skill.… — requests from other skills are rejected. Empty = accept any. */
   skillId: string;

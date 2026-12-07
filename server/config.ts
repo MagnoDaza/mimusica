@@ -9,7 +9,7 @@ fs.mkdirSync(dataDir, { recursive: true });
 export const config = {
   // Web console (LAN / tailnet only).
   port: Number(env.PORT ?? 8080),
-  // Alexa endpoint + streams; the only port published with Tailscale Funnel.
+  // Alexa endpoint + streams; the only port published to the Internet (Pangolin).
   publicPort: Number(env.PUBLIC_PORT ?? 8081),
   host: env.HOST ?? '0.0.0.0',
   dataDir,
@@ -19,7 +19,7 @@ export const config = {
     .map((p) => p.trim())
     .filter(Boolean),
   ffmpeg: env.FFMPEG_PATH ?? 'ffmpeg',
-  // Public HTTPS base URL (Tailscale Funnel). Can also be set from the web console.
+  // Public HTTPS base URL (Pangolin). Can also be set from the web console.
   publicUrl: (env.PUBLIC_URL ?? '').replace(/\/+$/, ''),
   // Disable Alexa signature verification only for local testing.
   skipAlexaVerify: env.ALEXA_SKIP_VERIFY === '1',

@@ -68,7 +68,7 @@ export function HomePage() {
           <div className="steps">
             {[
               { done: s.setup.folders, title: 'Añade tu carpeta de música', desc: 'Elige la carpeta montada en el contenedor.', to: '#/carpetas', cta: 'Añadir carpeta' },
-              { done: s.setup.publicUrl, title: 'Publica el servidor con Tailscale Funnel', desc: 'Alexa necesita llegar a tu NAS por HTTPS.', to: '#/alexa', cta: 'Ver cómo' },
+              { done: s.setup.publicUrl, title: 'Publica el servidor con Pangolin', desc: 'Alexa necesita llegar a tu NAS por HTTPS.', to: '#/alexa', cta: 'Ver cómo' },
               { done: s.setup.skill, title: 'Crea tu skill de Alexa', desc: 'Pega el modelo de interacción y la URL del endpoint.', to: '#/alexa', cta: 'Guía paso a paso' },
               { done: s.setup.firstRequest, title: 'Haz tu primera petición', desc: '«Alexa, abre mi biblioteca».', to: '#/alexa', cta: 'Probar' },
             ].map((st, i) => (
