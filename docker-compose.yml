@@ -32,7 +32,8 @@ services:
     depends_on:
       - tailscale
     environment:
-      - PUBLIC_URL=https://mimusica.${TS_TAILNET}.ts.net
+      # Con Cloudflare Tunnel pon PUBLIC_URL en .env (p. ej. https://musica.tudominio.com); si no, se usa Funnel.
+      - PUBLIC_URL=${PUBLIC_URL:-https://mimusica.${TS_TAILNET}.ts.net}
       - ALEXA_SKILL_ID=${ALEXA_SKILL_ID:-}
       # Opcional: cada Echo aparece en «Reproducir en» de Jellyfin. También se puede poner en Ajustes.
       - JELLYFIN_URL=${JELLYFIN_URL:-}
@@ -46,6 +47,20 @@ services:
     labels:
       - com.centurylinklabs.watchtower.enable=true
       - com.centurylinklabs.watchtower.scope=mimusica
+    restart: unless-stopped
+
+  # Opcional: Cloudflare Tunnel en lugar de (o además de) Funnel. Se activa con COMPOSE_PROFILES=cloudflare en .env.
+  # En Cloudflare (Zero Trust → Networks → Tunnels) el hostname público apunta a http://localhost:8081.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: mimusica-cloudflared
+    profiles: [cloudflare]
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CF_TUNNEL_TOKEN}
+    network_mode: service:tailscale   # ve la app en localhost:8081, igual que Funnel (solo /alexa, /stream, /art, /radio)
+    depends_on:
+      - tailscale
     restart: unless-stopped
 
   # Actualiza "mimusica" cuando GitHub publica una imagen nueva.
