@@ -114,6 +114,7 @@ Hay que tocar **tres sitios**, y en este orden:
 | Registro del contenedor: `Rejected Alexa request: fetch failed` | El contenedor no sale a Internet para validar la firma de Amazon | El compose debe tener `network_mode: host`. |
 | Alexa dice «Poniendo…» pero no suena; Mensajes: `MEDIA_ERROR_SERVICE_UNAVAILABLE` | El Echo no consigue descargar el audio | En Pangolin → Registros, mira si llegan `GET /stream/…`. Si no llegan, el fallo está entre el Echo y Pangolin: DNS del router, o que el Echo no acepte el certificado. Reinicia el Echo y el router y vuelve a probar. |
 | Mensajes: «reproducción detenida tras 3 fallos seguidos» | Lo mismo que la fila anterior. La app para a propósito para no vaciar la cola. | Ídem. |
+| Al redistribuir con «Extracción de la última imagen» sale `registry-1.docker.io … Timeout` | El NAS a veces no llega a Docker Hub (le pasa a la imagen de Watchtower; la de Mi Música está en ghcr.io y sí baja) | Vuelve a pulsar **Redistribuya** sin marcar la casilla: usa las imágenes ya descargadas. |
 | Nada funciona tras reiniciar el NAS | Pangolin o el contenedor no arrancaron | En Pangolin → Sitios, «NAS UGREEN» debe estar **Online**. En el NAS → Docker, mimusica debe estar «En ejecución». |
 
 **Ver los registros del contenedor:** NAS → Docker → Proyecto mimusica → pestaña **Registro**.
