@@ -3,8 +3,10 @@
  * https://developer.amazon.com/docs/custom-skills/host-a-custom-skill-as-a-web-service.html
  */
 import crypto, { X509Certificate } from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import tls from 'node:tls';
+import { config } from '../config.ts';
 
 const TOLERANCE_MS = 150_000;
 const certCache = new Map<string, { leaf: X509Certificate; until: number }>();
@@ -28,12 +30,12 @@ function validCertUrl(raw: string): boolean {
     && path.posix.normalize(u.pathname).startsWith('/echo.api/');
 }
 
-async function leafCert(url: string): Promise<X509Certificate> {
-  const cached = certCache.get(url);
-  if (cached && cached.until > Date.now()) return cached.leaf;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`cert download failed: ${res.status}`);
-  const pem = await res.text();
+// Amazon's signing cert is kept on disk: the NAS sometimes loses DNS/Internet, and without it every request was rejected.
+const certDir = path.join(config.dataDir, 'alexa-certs');
+const certFile = (url: string) => path.join(certDir, crypto.createHash('sha256').update(url).digest('hex') + '.pem');
+
+/** Validates a downloaded chain and returns its leaf; throws if it must not be trusted. */
+function validateChain(pem: string): X509Certificate {
   const certs = (pem.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g) ?? []).map((p) => new X509Certificate(p));
   if (!certs.length) throw new Error('empty certificate chain');
   const leaf = certs[0];
@@ -46,7 +48,33 @@ async function leafCert(url: string): Promise<X509Certificate> {
   const top = certs[certs.length - 1];
   const anchored = trustedRoots().some((r) => r.fingerprint256 === top.fingerprint256 || (top.checkIssued(r) && top.verify(r.publicKey)));
   if (!anchored) throw new Error('certificate chain not anchored in a trusted root');
-  certCache.set(url, { leaf, until: Math.min(Date.parse(leaf.validTo), now + 3600_000) });
+  return leaf;
+}
+
+async function download(url: string): Promise<string> {
+  let last: unknown;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(2500) });
+      if (!res.ok) throw new Error(`cert download failed: ${res.status}`);
+      return await res.text();
+    } catch (e) { last = e; }
+  }
+  throw last;
+}
+
+async function leafCert(url: string): Promise<X509Certificate> {
+  const cached = certCache.get(url);
+  if (cached && cached.until > Date.now()) return cached.leaf;
+  let leaf: X509Certificate | undefined;
+  try { leaf = validateChain(fs.readFileSync(certFile(url), 'utf8')); } catch { /* not stored yet, or expired */ }
+  if (!leaf) {
+    const pem = await download(url);
+    leaf = validateChain(pem);
+    fs.mkdirSync(certDir, { recursive: true });
+    fs.writeFileSync(certFile(url), pem);
+  }
+  certCache.set(url, { leaf, until: Date.parse(leaf.validTo) });
   return leaf;
 }
 
