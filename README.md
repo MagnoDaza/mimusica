@@ -49,6 +49,8 @@ La especificación funcional completa está en [docs/ESPECIFICACION.md](docs/ESP
 
 > Si ya tienes un dispositivo llamado `mimusica` en Tailscale, el nuevo se llamará `mimusica-1`. Ajusta entonces `PUBLIC_URL` en el compose.
 
+> **Pangolin en vez de Funnel** (lo que usa el NAS): [`docker-compose.pangolin.yml`](docker-compose.pangolin.yml). En Pangolin, recurso público HTTPS → sitio del NAS → `http://IP-DEL-NAS:8081`, **sin autenticación** (Amazon no puede iniciar sesión). Endpoint en Amazon: `https://tu-dominio/alexa`.
+
 > **Cloudflare Tunnel en vez de Funnel** (si tienes dominio en Cloudflare): en Zero Trust → Networks → Tunnels crea un túnel con el hostname público `musica.tudominio.com` → `http://localhost:8081`, rellena `COMPOSE_PROFILES`, `CF_TUNNEL_TOKEN` y `PUBLIC_URL` en `.env` (ver `.env.example`), `docker compose up -d` y cambia el endpoint en Amazon a `https://musica.tudominio.com/alexa`. Si Cloudflare tiene activado *Bot Fight Mode*, desactívalo: bloquea las peticiones de Amazon.
 
 > La consola usa el puerto 8090 del NAS (cámbialo con `CONSOLE_PORT` en `.env`). El 8081 de Alexa no se publica en el NAS: solo lo ve Tailscale.
