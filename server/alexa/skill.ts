@@ -431,6 +431,10 @@ function findOrCreateUserPlaylist(wanted: string) {
 
 // ---------------------------------------------------------------- AudioPlayer & PlaybackController events
 
+// Consecutive PlaybackFailed per Echo: when the NAS is unreachable, stop instead of burning through the queue.
+const failStreak = new Map<string, number>();
+export const MAX_FAILS = 3;
+
 function handleAudioEvent(deviceId: string, req: any): Res {
   const type: string = req.type;
   const tok = parseToken(req.token);
@@ -441,6 +445,7 @@ function handleAudioEvent(deviceId: string, req: any): Res {
 
   switch (type) {
     case 'AudioPlayer.PlaybackStarted': {
+      failStreak.delete(deviceId);
       updateDevice(deviceId, { queue_id: tok.queueId, pos: tok.pos === 'radio' ? 0 : tok.pos, offset_ms: offset, state: 'playing' });
       if (tok.pos === 'radio' || !q) return respond();
       const hit = itemAt(tok.queueId, tok.pos);
@@ -482,6 +487,15 @@ function handleAudioEvent(deviceId: string, req: any): Res {
       addMessage('streaming', 'error', `Alexa no pudo reproducir ${hit?.track.title ?? 'la radio'}: ${err.type ?? 'error'}`,
         `${err.message ?? ''}\n\n${transcodeHint}${hit ? `\n\nArchivo: ${hit.track.path}` : ''}`);
       if (tok.pos === 'radio') return respond();
+      const fails = (failStreak.get(deviceId) ?? 0) + 1;
+      failStreak.set(deviceId, fails);
+      if (fails >= MAX_FAILS) {
+        failStreak.delete(deviceId);
+        updateDevice(deviceId, { state: 'paused' });
+        addMessage('streaming', 'error', `${d.name}: reproducción detenida tras ${fails} fallos seguidos`,
+          'El Echo no consigue descargar el audio. Comprueba que la URL pública responde desde fuera de tu red y vuelve a pedir la música.');
+        return respond();
+      }
       const next = navigate(tok.queueId, tok.pos, 'next', { loop: false, shuffle: !!d.shuffle });
       if (!next) return respond();
       prepare(next.track);
