@@ -46,7 +46,7 @@ Esta guía explica cómo está montado todo, cómo mantenerlo y cómo rehacerlo 
 |---|---|---|
 | Mi Música (Alexa) | `https://musica.app.yomagno.com` | dentro de `app.yomagno.com` (delegación NS) |
 | Navidrome | `https://navidrome.app.yomagno.com` | dentro de `app.yomagno.com` (delegación NS) |
-| Jellyfin | `https://jellyfin.yomagno.com` | dominio único (CNAME) |
+| Jellyfin | `https://jellyfin.app.yomagno.com` | dentro de `app.yomagno.com` (delegación NS) |
 | Nextcloud | `https://nextcloud.yomagno.com` | dominio único (CNAME) |
 | Collabora | `https://collabora.yomagno.com` | dominio único (CNAME) |
 | OpenCloud | `https://opencloud.yomagno.com` | dominio único (CNAME) |
@@ -103,6 +103,21 @@ Hay que tocar **tres sitios**, y en este orden:
      Los dominios dentro de `app.yomagno.com` usan certificado wildcard (`*.app.yomagno.com`); si eliges la otra opción, Amazon responde «No puedo conectarme con la skill».
    - Pulsa **Guardar** y luego, en la pantalla principal del skill, **Crear skill** (build).
 4. Prueba en Amazon → **Test** escribiendo «pide a mi media que ponga música de Kaleth Morales».
+
+### Publicar un servicio nuevo (sin gastar dominios)
+Cualquier servicio nuevo va como `nombre.app.yomagno.com`. **No hay que tocar Cloudflare**: `app.yomagno.com` ya está delegado a Pangolin, que crea el DNS y el certificado solo.
+1. Averigua el puerto del servicio en el NAS (Docker → Contenedor → el contenedor → puertos). Ejemplo: `192.168.1.2:4533`.
+2. Pangolin → **Recursos públicos** → **Añadir recurso**:
+   - Tipo **HTTPS**, nombre a tu gusto.
+   - **Subdominio**: el nombre que quieras (p. ej. `fotos`). **Dominio base**: `app.yomagno.com`.
+   - Sitio **NAS UGREEN**. Destino: método `http`, IP `192.168.1.2`, el puerto del paso 1.
+   - Pulsa **Crear recurso**.
+3. Pestaña **Autenticación**: déjala **activada** (pide iniciar sesión con Pangolin antes de entrar), salvo que el servicio lo usen aparatos o apps que no pueden iniciar sesión en una web (Alexa, apps de móvil de Jellyfin/Navidrome/Nextcloud…). En ese caso desactívala y confía en el usuario y contraseña del propio servicio.
+4. Dile al servicio su dirección nueva si la pide. Casi todos tienen una «URL pública», «dominios de confianza» o similar en su compose o en sus ajustes.
+5. Abre `https://nombre.app.yomagno.com` desde el móvil con los datos móviles (fuera de casa). Los primeros minutos puede fallar mientras Pangolin saca el certificado.
+6. Añade la fila a la tabla **Direcciones** (sección 2).
+
+**Límite:** 15 recursos públicos en el plan gratis. Mira cuántos llevas en Pangolin → Recursos públicos.
 
 ---
 
