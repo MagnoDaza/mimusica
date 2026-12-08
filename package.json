@@ -8,7 +8,7 @@
     "dev:web": "vite --config web/vite.config.ts",
     "build:web": "vite build --config web/vite.config.ts",
     "typecheck": "tsc --noEmit -p .",
-    "test": "node --test server/"
+    "test": "node --test \"server/**/*.test.ts\""
   },
   "license": "UNLICENSED",
   "type": "module",

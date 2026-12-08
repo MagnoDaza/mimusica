@@ -1,4 +1,4 @@
-// Run: node --test server/   (uses a throwaway data dir)
+// Run: npm test  (uses a throwaway data dir)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
