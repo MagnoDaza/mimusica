@@ -170,6 +170,12 @@ function bestMatch(q: Partial<Record<Field, string>>, mode: Mode, wantAudiobook:
   return { resolved: pick.resolved, score: pick.exact ? pick.score + 1 : pick.score };
 }
 
+/** Every word said is a whole word of the value found. */
+function covers(said: string, found: string) {
+  const f = tokenSet(norm(found));
+  return tokens(norm(said)).every((w) => f.has(w));
+}
+
 /** The 4-step cascade for one combination of criteria. */
 function cascade(q: Partial<Record<Field, string>>, wantAudiobook: boolean): Resolved | undefined {
   const given = FIELDS.filter((f) => q[f]);
@@ -183,6 +189,13 @@ function cascade(q: Partial<Record<Field, string>>, wantAudiobook: boolean): Res
     if (hit) return hit.resolved;
   }
   const exact = bestMatch(q, 'exact', wantAudiobook);
+  // Alexa often puts the words in the wrong slot («la vaca lola» as an artist or genre). With a single slot,
+  // a hit that misses some of the words («Lola Indigo») loses to a search across every field.
+  const lone = given.length === 1 && !wantAudiobook ? given[0] : undefined;
+  if (lone && !(exact && covers(q[lone]!, exact.resolved[lone]!))) {
+    const any = resolveAnything(q[lone]!);
+    if (any) return any;
+  }
   if (exact) return exact.resolved;
   const fuzzy = bestMatch(q, 'fuzzy', wantAudiobook);
   if (fuzzy) return fuzzy.resolved;

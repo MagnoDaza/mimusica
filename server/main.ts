@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -57,6 +58,12 @@ async function startPublic() {
   health(app);
   alexaRoute(app);
   registerStreamRoutes(app, { session: false });
+  // The NAS's Docker shortcut opens this port by IP; send it to the console. Through Pangolin the Host is the public domain.
+  app.get('/', (req, reply) => {
+    const h = req.hostname;
+    if (net.isIP(h) || h === 'localhost') return reply.redirect(`http://${h}:${config.port}/`);
+    return reply.code(404).send();
+  });
   app.setNotFoundHandler((_req, reply) => reply.code(404).send());
   await app.listen({ port: config.publicPort, host: config.host });
   log.info(`Alexa endpoint listening on :${config.publicPort}`);
