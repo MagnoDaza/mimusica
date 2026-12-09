@@ -7,12 +7,13 @@ import assert from 'node:assert/strict';
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'mimusica-test-'));
 const { run } = await import('./db.ts');
-const { norm } = await import('./text.ts');
+const { norm, splitGenres } = await import('./text.ts');
 const { explain } = await import('./search.ts');
 
 run(`INSERT INTO folders (id, path, created_at) VALUES ('f', '/m', 0)`);
 const lib = [
-  ['La Vaca Lola', 'Canticuentos', 'Canciones Infantiles', 'Infantil'],
+  ['La Vaca Lola', 'Canticuentos', 'Canciones Infantiles', "Children's Music"],
+  ['Noche de Paz', 'Coro', 'Villancicos', 'Christmas'],
   ['Mi Ex', 'Lola Indigo', 'Akelarre', 'Pop'],
   ['Hasta la raíz', 'Natalia Lafourcade', 'Hasta la raíz', 'Romantic Era'],
   ['Bohemian Rhapsody', 'Queen', 'A Night at the Opera', 'Rock'],
@@ -35,6 +36,16 @@ test('words in the wrong slot still find the song', () => {
 
 test('a slot that matches fully keeps its meaning', () => {
   assert.equal(first({ artist: 'queen' })?.artist, 'Queen');
-  assert.equal(first({ genre: 'infantil' })?.title, 'La Vaca Lola');
   assert.equal(first({ song: 'bohemian rhapsody' })?.title, 'Bohemian Rhapsody');
+});
+
+test('genres said in Spanish find the English tag', () => {
+  assert.equal(first({ genre: 'infantil' })?.title, 'La Vaca Lola');
+  assert.equal(first({ genre: 'música navideña' })?.title, 'Noche de Paz');
+  assert.equal(first({ query: 'villancicos' })?.title, 'Noche de Paz');
+  assert.equal((explain({ genre: 'música navideña' }) as any).name, 'música navideña');
+});
+
+test('comma-joined genres are split', () => {
+  assert.deepEqual(splitGenres('Cumbia, Latino'), ['Cumbia', 'Latino']);
 });

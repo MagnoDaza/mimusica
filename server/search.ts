@@ -207,6 +207,26 @@ function cascade(q: Partial<Record<Field, string>>, wantAudiobook: boolean): Res
   return undefined;
 }
 
+// Spoken Spanish → how stores tag the genre (most tags come in English). Keys are norm()'d, without «música/canciones».
+const GENRE_ALIASES: Record<string, string> = {
+  'infantil': "Children's Music", 'infantiles': "Children's Music", 'para ninos': "Children's Music", 'de ninos': "Children's Music", 'ninos': "Children's Music",
+  'navidad': 'Christmas', 'navidena': 'Christmas', 'navidenas': 'Christmas', 'de navidad': 'Christmas', 'villancicos': 'Christmas',
+  'cristiana': 'Christian', 'cristianas': 'Christian', 'de alabanza': 'Christian', 'alabanza': 'Christian',
+  'de cuna': 'Lullabies', 'para dormir': 'Lullabies', 'nanas': 'Lullabies',
+  'banda sonora': 'Soundtrack', 'de peliculas': 'Soundtrack',
+  'electronica': 'Electronic', 'clasica': 'Classical', 'de meditacion': 'Meditation', 'relajante': 'Meditation',
+  'reggaeton': 'Urbano Latino', 'regueton': 'Urbano Latino', 'urbana': 'Urbano Latino',
+  'mexicana': 'Música Mexicana', 'regional mexicana': 'Música Mexicana', 'rancheras': 'Música Mexicana',
+  'romantica': 'Baladas Y Boleros', 'baladas': 'Baladas Y Boleros', 'boleros': 'Baladas Y Boleros',
+};
+
+/** The library genre a spoken Spanish name stands for, if the library has it. */
+function genreAlias(said: string | undefined): string | undefined {
+  if (!said) return undefined;
+  const g = GENRE_ALIASES[norm(said).replace(/^(musica|canciones) /, '')];
+  return g && get('SELECT 1 FROM track_genres WHERE genre_n = ?', norm(g)) ? g : undefined;
+}
+
 // ---------------------------------------------------------------- learnings & history
 
 type Learning = Record<string, string | null> & { id: string };
@@ -397,8 +417,11 @@ export function resolve(input: Criteria, ctx: { deviceId?: string; utterance?: s
 
   if (cleaned.playlist) return findPlaylist(cleaned.playlist, !!cleaned.shuffle, ctx);
 
-  const { c, learning } = applyLearnings(cleaned);
+  const { c: learned, learning } = applyLearnings(cleaned);
+  const c = { ...learned };
   if (c.playlist) return findPlaylist(c.playlist, !!c.shuffle, ctx);
+  const alias = genreAlias(c.genre) ?? (c.query && !c.artist && !c.album && !c.song ? genreAlias(c.query) : undefined);
+  if (alias) { c.genre = alias; c.query = undefined; }
 
   const hasCriteria = !!(c.album || c.artist || c.genre || c.song || c.book || c.query);
   if (!hasCriteria) {
@@ -448,7 +471,9 @@ export function resolve(input: Criteria, ctx: { deviceId?: string; utterance?: s
   if ((resolved.genre && !resolved.album && !resolved.song) || c.shuffle) ids = shuffled(ids);
 
   const hash = searchHash(resolved);
-  const queue = createQueue(nameFor(resolved), ids, { audiobook, searchHash: audiobook ? hash : '' });
+  // Say the genre the way it was asked («música infantil»), not the English tag.
+  const said = alias && resolved.genre === alias && !resolved.artist && !resolved.album && !resolved.song ? (cleaned.genre ?? cleaned.query) : undefined;
+  const queue = createQueue(said ? `música ${said.replace(/^(música|canciones)\s+/i, '')}` : nameFor(resolved), ids, { audiobook, searchHash: audiobook ? hash : '' });
   const plan: PlayPlan = { queue, trackCount: ids.length };
 
   if (audiobook) {

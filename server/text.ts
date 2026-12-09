@@ -70,7 +70,7 @@ export function similarity(a: string, b: string): number {
 export function splitGenres(raw: string | null | undefined): string[] {
   if (!raw) return [];
   return raw
-    .split(/[;\/]/)
+    .split(/[;\/,]/) // «Cumbia, Latino» is two genres
     .map((g) => g.trim())
     .filter(Boolean)
     .map((g) => g.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, sep, ch) => sep + ch.toUpperCase()));

@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { config } from './config.ts';
+import { norm, splitGenres } from './text.ts';
 
 export const db = new DatabaseSync(path.join(config.dataDir, 'mimusica.db'));
 
@@ -165,6 +166,14 @@ CREATE TABLE IF NOT EXISTS settings (
 // Columns added after the first release (CREATE TABLE IF NOT EXISTS won't add them).
 for (const ddl of ["ALTER TABLE devices ADD COLUMN locale TEXT NOT NULL DEFAULT ''"]) {
   try { db.exec(ddl); } catch { /* already there */ }
+}
+
+// Genres stored before commas were split («Cumbia, Latino»): split them once; unchanged files are never re-read.
+for (const g of db.prepare("SELECT track_id, genre FROM track_genres WHERE genre LIKE '%,%'").all() as { track_id: string; genre: string }[]) {
+  db.prepare('DELETE FROM track_genres WHERE track_id = ? AND genre = ?').run(g.track_id, g.genre);
+  for (const part of splitGenres(g.genre)) {
+    db.prepare('INSERT OR IGNORE INTO track_genres (track_id, genre, genre_n) VALUES (?, ?, ?)').run(g.track_id, part, norm(part));
+  }
 }
 
 type Row = Record<string, any>;
